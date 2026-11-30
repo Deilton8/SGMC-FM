@@ -1,0 +1,46 @@
+# SGMC — configuração Apache/LiteSpeed (HostGator). Document root = esta pasta (public/).
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Depois de ativar o SSL (cPanel > SSL/TLS Status), remova o "#" das 3 linhas abaixo para forçar HTTPS:
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Ficheiros e pastas reais (css, js, uploads, install.php) são servidos diretamente.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Tudo o resto vai para o front controller.
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Nunca servir ficheiros ocultos nem de configuração/dados.
+<FilesMatch "(^\.|\.(env|sql|log|md|lock|bak|ini|sh|dist|example)$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Desempenho: compressão e cache dos estáticos (os URLs levam ?v=data, por isso cache longo é seguro).
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+</IfModule>
