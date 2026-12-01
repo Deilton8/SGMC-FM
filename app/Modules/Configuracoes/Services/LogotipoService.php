@@ -26,12 +26,26 @@ final class LogotipoService
         if (!is_uploaded_file($tmp)) {
             throw new BusinessException('Ficheiro de logotipo inválido.');
         }
-        if ((int) $ficheiro['size'] > self::MAX_BYTES) {
-            throw new BusinessException('O logotipo não pode ultrapassar 300 KB. Reduza a imagem (sugestão: 200×200 px).');
+        $conteudo = file_get_contents($tmp);
+        if ($conteudo === false) {
+            throw new BusinessException('Não foi possível ler o ficheiro do logotipo.');
         }
 
-        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmp);
-        $info = @getimagesize($tmp);
+        return $this->guardarConteudo($conteudo, $anterior);
+    }
+
+    /**
+     * Valida (pelo conteúdo real, nunca pela extensão) e grava uma imagem de logotipo.
+     *
+     * @return string caminho relativo a public/ (ex.: uploads/logo-ab12.png)
+     */
+    public function guardarConteudo(string $conteudo, ?string $anterior): string
+    {
+        if (strlen($conteudo) > self::MAX_BYTES) {
+            throw new BusinessException('O logotipo não pode ultrapassar 300 KB. Reduza a imagem (sugestão: 200×200 px).');
+        }
+        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($conteudo);
+        $info = @getimagesizefromstring($conteudo);
         if (!isset(self::TIPOS[$mime]) || $info === false || $info[0] > self::MAX_PIXELS || $info[1] > self::MAX_PIXELS) {
             throw new BusinessException('Use uma imagem PNG, JPG ou WebP com no máximo 1200×1200 píxeis.');
         }
@@ -41,7 +55,7 @@ final class LogotipoService
             throw new BusinessException('Não foi possível criar a pasta de uploads.');
         }
         $nome = 'logo-' . bin2hex(random_bytes(6)) . '.' . self::TIPOS[$mime];
-        if (!move_uploaded_file($tmp, $diretorio . '/' . $nome)) {
+        if (file_put_contents($diretorio . '/' . $nome, $conteudo) === false) {
             throw new BusinessException('Não foi possível guardar o logotipo. Verifique as permissões da pasta public/uploads.');
         }
         @chmod($diretorio . '/' . $nome, 0644);

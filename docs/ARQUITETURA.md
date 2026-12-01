@@ -27,6 +27,12 @@ Exceções tratadas centralmente em `Application::handle()`:
 - **Atrasos por UPDATE em massa** (`AtrasosService`), executados no máximo a cada 5 min e no cron diário.
 - **Sem estado oculto**: DI por construtor, `Container` com autowiring por reflexão.
 
+## Importação (módulo `Importacao`)
+
+`XlsxReader` (ZipArchive + SimpleXML, anti zip-bomb/XXE) → `ImportacaoService` (conversões, escolha do plano de parcelas,
+conciliação). Tudo corre numa **transação**; na simulação lança `SimulacaoConcluida` e a transação é revertida, por isso o
+relatório da simulação é exatamente o da importação real. Só aceita sistema vazio; nunca cria movimentos de caixa.
+
 ## Adicionar um módulo
 
 1. Crie `app/Modules/Fornecedores/{Controllers,Services,Repositories,Views}` e um `routes.php`:

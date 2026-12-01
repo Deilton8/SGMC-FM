@@ -10,6 +10,7 @@ $empresa = app(\App\Modules\Configuracoes\Services\Configuracoes::class)->empres
     <a class="btn btn--pequeno" href="#empresa">Empresa</a><a class="btn btn--pequeno" href="#financeiro">Financeiro</a>
     <a class="btn btn--pequeno" href="#numeracao">Numeração</a><a class="btn btn--pequeno" href="#notificacoes">Notificações</a>
     <a class="btn btn--pequeno" href="<?= e(url('/utilizadores')) ?>">Utilizadores</a>
+    <a class="btn btn--pequeno" href="<?= e(url('/importacao')) ?>">Importar dados</a>
 </nav>
 
 <section class="painel" id="empresa" aria-labelledby="t-emp">

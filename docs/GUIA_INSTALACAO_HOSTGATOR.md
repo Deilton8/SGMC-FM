@@ -29,7 +29,7 @@ Acesso ao cPanel: Portal do Cliente HostGator → **Hospedagem** → **Gerenciar
 | **B — Domínio principal** | `https://seudominio.com.br` | O sistema é o único uso do domínio |
 | **C — Subpasta** | `https://seudominio.com.br/sgmc` | Você já tem um site no domínio principal |
 
-Os passos 2 a 12 valem para as três; as diferenças estão marcadas em **[A]**, **[B]** e **[C]**.
+Os passos 2 a 13 valem para as três; as diferenças estão marcadas em **[A]**, **[B]** e **[C]**.
 
 ---
 
@@ -126,7 +126,43 @@ Nunca use 777.
 
 ---
 
-## 9. Agendar a tarefa diária (cron)
+## 9. Importar os dados do sistema antigo (se houver)
+
+Traz clientes, contratos, parcelas, pagamentos, caixa, configurações, logotipo e contas de usuário da exportação do
+sistema antigo (Google Sheets / Apps Script). **Faça isto logo após instalar, antes de usar o sistema.**
+
+**Pré-requisitos:** sistema recém-instalado e **vazio** (no instalador, *não* marque «dados de exemplo») e a extensão
+PHP **zip** ativa (*Selecionar versão do PHP → Extensões*).
+
+1. No Google Sheets do sistema antigo: **Arquivo → Fazer download → Microsoft Excel (.xlsx)**.
+2. No novo sistema, como administrador: **Configurações → Importar dados**.
+3. Escolha o `.xlsx` (até 10 MB) e clique em **Simular importação**. *Nada é gravado nesta etapa.*
+4. Leia o relatório: totais, **avisos** e **conciliação** (saldo de caixa, pagamentos × caixa, desembolsos, saldos × parcelas).
+5. Se estiver tudo certo, clique em **Importar agora**.
+6. **Copie as senhas temporárias** das contas de usuário (aparecem uma única vez; as senhas do sistema antigo não são
+   transferíveis). Cada pessoa troca a sua em *A minha conta*.
+
+**O que o importador faz por você:** mantém os códigos (`CLI0001…`) e os números de contrato e de recibo; a numeração
+continua depois do último; converte datas (número de série do Excel, texto ISO em UTC → hora de Maputo); descarta
+parcelas "órfãs" de edições antigas (fica o plano que fecha com o valor total do contrato); atualiza atrasos pela data de hoje.
+**O que ele nunca faz:** inventar movimentos de caixa, corrigir valores ou misturar com dados existentes.
+
+**Depois de importar, confira:**
+- **Caixa:** se o saldo ficou negativo, é porque o capital inicial nunca foi registrado — lance-o em *Caixa → Aporte de Capital*.
+- **Contratos aprovados sem saída de caixa** (aparecem na conciliação): confirme se o dinheiro foi entregue e, se sim, lance a saída.
+- **Clientes duplicados** (avisados pelo nome): reveja e bloqueie/exclua o que sobrar.
+- **Contratos Pendentes:** nunca foram aprovados; só geram desembolso quando você os aprovar.
+
+**Repetir na data da virada** (nova exportação): o importador só aceita sistema vazio. Para recomeçar:
+phpMyAdmin → selecione o banco → *Selecionar tudo → Eliminar* (apaga as tabelas); apague `.env` e `storage/installed.lock`;
+envie de novo `public/install.php`; reinstale (sem dados de exemplo) e importe a nova exportação.
+
+*Sem navegador?* Com SSH: `php cron/importar.php arquivo.xlsx --simular` (e sem `--simular` para gravar).
+Há um arquivo de exemplo, sem dados reais, em `tests/fixtures/sistema_antigo_exemplo.xlsx` para ensaiar.
+
+---
+
+## 10. Agendar a tarefa diária (cron)
 
 Responsável por marcar parcelas/contratos em atraso, enviar notificações e limpar dados temporários.
 
@@ -153,7 +189,7 @@ wget -q -O /dev/null "https://sgmc.seudominio.com.br/cron/diario?token=COLE_O_TO
 
 ---
 
-## 10. E-mail para lembretes (opcional, recomendado via SMTP)
+## 11. E-mail para lembretes (opcional, recomendado via SMTP)
 
 1. cPanel → **Contas de e-mail** → crie `nao-responder@seudominio.com.br`.
 2. Edite `sgmc/.env` e acrescente/ajuste (troque senha e domínio):
@@ -175,7 +211,7 @@ MAIL_FROM_NAME="Nome da Empresa"
 
 ---
 
-## 11. Primeiros passos no sistema
+## 12. Primeiros passos no sistema
 
 1. **Configurações → Empresa:** nome, telefone, endereço e **logotipo** (PNG/JPG/WebP até 300 KB).
 2. **Configurações → Financeiro:** taxa padrão, tipo e valor da multa.
@@ -186,7 +222,7 @@ MAIL_FROM_NAME="Nome da Empresa"
 
 ---
 
-## 12. Backup (não pule)
+## 13. Backup (não pule)
 
 - **Banco:** cPanel → **phpMyAdmin** → selecione o banco → **Exportar** → *Rápido / SQL* → guarde o arquivo fora do servidor.
   Faça **semanal** (ou diário se houver muito movimento).
@@ -195,7 +231,7 @@ MAIL_FROM_NAME="Nome da Empresa"
 
 ---
 
-## 13. Checklist de segurança
+## 14. Checklist de segurança
 
 - [ ] Site abre só em **HTTPS** e o redirecionamento do passo 6 está ativo
 - [ ] `install.php` **apagado**
@@ -208,16 +244,16 @@ MAIL_FROM_NAME="Nome da Empresa"
 
 ---
 
-## 14. Atualizar o sistema no futuro
+## 15. Atualizar o sistema no futuro
 
-1. Faça **backup** (passo 12).
+1. Faça **backup** (passo 13).
 2. Envie a nova versão **por cima**, preservando: `.env`, `storage/`, `public/uploads/`.
 3. Se a versão trouxer alterações de banco, importe `database/schema.sql` pelo phpMyAdmin (é idempotente) e
    siga as notas da versão.
 
 ---
 
-## 15. Problemas comuns
+## 16. Problemas comuns
 
 | Sintoma | Causa provável → solução |
 |---|---|
@@ -228,8 +264,10 @@ MAIL_FROM_NAME="Nome da Empresa"
 | Faz login mas **volta ao login** | `storage/sessions` sem permissão de escrita, ou `APP_URL` com `http://` num site em HTTPS |
 | "Não foi possível conectar ao banco" | Use o nome **com prefixo** (`usuario_sgmc`), usuário adicionado ao banco com privilégios, servidor `localhost` |
 | Logotipo não sobe | Extensão `fileinfo` desativada ou `public/uploads` sem permissão; imagem > 300 KB |
-| E-mails não chegam | Cliente sem e-mail; use SMTP (passo 10); verifique spam e SPF/DKIM; veja o histórico no contrato |
-| Cron não executa | Caminho do PHP (passo 9, comando alternativo) ou use a variante `wget` com token |
+| E-mails não chegam | Cliente sem e-mail; use SMTP (passo 11); verifique spam e SPF/DKIM; veja o histórico no contrato |
+| Cron não executa | Caminho do PHP (passo 10, comando alternativo) ou use a variante `wget` com token |
+| Importação: «Falha ao receber o arquivo» | `upload_max_filesize`/`post_max_size` do PHP menores que o arquivo (cPanel → Selecionar versão do PHP → Opções) |
+| Importação: «O sistema já tem dados» | A importação só aceita sistema vazio — reinstale sem «dados de exemplo» (veja o fim do passo 9) |
 | Esqueci a senha do admin | phpMyAdmin → tabela `utilizadores` → ver nota abaixo |
 
 **Redefinir a senha do administrador:** gere um hash em qualquer script PHP

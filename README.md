@@ -13,6 +13,7 @@ pensada para **hospedagem compartilhada (HostGator/cPanel)**: sem Composer, sem 
 | **Caixa** | Livro de movimentos; saldo sempre calculado; entradas/saídas manuais; desembolsos e recebimentos automáticos |
 | **Relatórios** | Clientes, Empréstimos, Caixa, Pagamentos, Inadimplentes, Financeiro — tela, impressão/PDF e exportação CSV (Excel) |
 | **Notificações** | Lembretes e avisos de atraso por e-mail (cron), histórico por contrato, link de WhatsApp com mensagem pronta |
+| **Importação** | Traz os dados do sistema antigo (.xlsx do Google Sheets) com **simulação prévia**, conciliação e avisos; só em sistema vazio |
 | **Administração** | Usuários (Administrador/Operador), configurações da empresa, financeiras, numeração, **auditoria** de ações |
 
 ## Requisitos
@@ -33,7 +34,7 @@ app/
                      Session, Csrf, Auth, Validator, Mailer, Logger...
   Modules/<Nome>/  ← Controllers/ Services/ Repositories/ Views/ routes.php
       Auth · Dashboard · Clientes · Emprestimos · Pagamentos · Caixa · Relatorios
-      Configuracoes · Utilizadores · Notificacoes · Auditoria · Pesquisa
+      Configuracoes · Utilizadores · Notificacoes · Auditoria · Pesquisa · Importacao
   Views/           ← layouts e partials compartilhados
   Support/         ← helpers, Money (aritmética em centavos), Sequencias (numeração atômica)
 config/            ← app.php (lê o .env) e modules.php (módulos ativos)
@@ -67,11 +68,16 @@ estornos/renegociações validados no servidor · trilha de auditoria · `.env` 
 ## Testes
 
 ```bash
-php tests/run.php          # unitários (cálculo de empréstimos, dinheiro, validação, rotas...) — não precisa de banco
+php tests/run.php          # unitários (cálculo, dinheiro, validação, rotas, leitor de XLSX, datas da importação) — não precisa de banco
 ```
 
 Os fluxos completos (login → cliente → empréstimo → pagamento → estorno → renegociação → relatórios) foram verificados
 contra MariaDB com `ONLY_FULL_GROUP_BY` ativo, incluindo pagamentos simultâneos no mesmo contrato.
+
+## Importar do sistema antigo
+
+Configurações → **Importar dados** (ou `php cron/importar.php arquivo.xlsx --simular`). Passo a passo no guia (passo 9).
+Exemplo sem dados reais para ensaiar: `tests/fixtures/sistema_antigo_exemplo.xlsx`.
 
 ## O que é diferente do sistema original (e por quê)
 
@@ -84,4 +90,5 @@ contra MariaDB com `ONLY_FULL_GROUP_BY` ativo, incluindo pagamentos simultâneos
 - **PDF**: recibos e relatórios usam *Imprimir → Salvar como PDF* do navegador (zero dependências); Excel via CSV.
 - **SMS/WhatsApp automáticos** exigem um gateway pago: há a interface `CanalInterface` para ligar um; enquanto isso,
   o botão de WhatsApp abre a conversa com a mensagem pronta.
+- **BI e telefone do cliente são opcionais** (nos dados reais, a maioria dos clientes não tem BI); só o nome é obrigatório.
 - Novos: auditoria, bloqueio de login, rotas protegidas por perfil, atalho de WhatsApp.

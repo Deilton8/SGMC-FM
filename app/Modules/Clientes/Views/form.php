@@ -5,7 +5,7 @@ $acao = $cliente === null ? url('/clientes') : url('/clientes/' . $c['id']);
 $v = static fn (string $k, mixed $d = ''): mixed => $c[$k] ?? $d;
 $campo = fn (array $a) => $this->partial('partials/campo', $a);
 ?>
-<div class="pagina-topo"><div><h1><?= e($titulo) ?></h1><p>Os campos marcados como obrigatórios são necessários para o registo.</p></div></div>
+<div class="pagina-topo"><div><h1><?= e($titulo) ?></h1><p>Apenas o nome é obrigatório; BI e telefone são recomendados.</p></div></div>
 
 <form class="formulario" method="post" action="<?= e($acao) ?>" novalidate>
     <?= csrf_field() ?>
@@ -13,7 +13,7 @@ $campo = fn (array $a) => $this->partial('partials/campo', $a);
         <div class="painel__corpo"><fieldset><legend id="g-pessoal">Dados pessoais</legend>
             <div class="grelha-form">
                 <?= $campo(['nome' => 'nome_completo', 'rotulo' => 'Nome completo', 'obrigatorio' => true, 'valor' => $v('nome_completo'), 'classe' => 'largo', 'atributos' => ['autocomplete' => 'name', 'maxlength' => 150]]) ?>
-                <?= $campo(['nome' => 'bi', 'rotulo' => 'Nº do BI / documento', 'obrigatorio' => true, 'valor' => $v('bi'), 'atributos' => ['maxlength' => 30]]) ?>
+                <?= $campo(['nome' => 'bi', 'rotulo' => 'Nº do BI / documento', 'ajuda' => 'Recomendado: ajuda a evitar clientes duplicados.', 'valor' => $v('bi'), 'atributos' => ['maxlength' => 30]]) ?>
                 <?= $campo(['nome' => 'nuit', 'rotulo' => 'NUIT', 'valor' => $v('nuit'), 'atributos' => ['maxlength' => 20, 'inputmode' => 'numeric']]) ?>
                 <?= $campo(['nome' => 'sexo', 'rotulo' => 'Sexo', 'tipo' => 'select', 'valor' => $v('sexo'), 'opcoes' => ['' => '—', 'Feminino' => 'Feminino', 'Masculino' => 'Masculino']]) ?>
                 <?= $campo(['nome' => 'data_nascimento', 'rotulo' => 'Data de nascimento', 'tipo' => 'date', 'valor' => $v('data_nascimento'), 'atributos' => ['max' => date('Y-m-d')]]) ?>
@@ -24,7 +24,7 @@ $campo = fn (array $a) => $this->partial('partials/campo', $a);
     <section class="painel" aria-labelledby="g-contacto">
         <div class="painel__corpo"><fieldset><legend id="g-contacto">Contacto e morada</legend>
             <div class="grelha-form">
-                <?= $campo(['nome' => 'telefone', 'rotulo' => 'Telefone', 'tipo' => 'tel', 'obrigatorio' => true, 'valor' => $v('telefone'), 'ajuda' => 'Ex.: 84 123 4567', 'atributos' => ['autocomplete' => 'tel', 'maxlength' => 30]]) ?>
+                <?= $campo(['nome' => 'telefone', 'rotulo' => 'Telefone', 'tipo' => 'tel', 'valor' => $v('telefone'), 'ajuda' => 'Ex.: 84 123 4567. Recomendado para cobrança.', 'atributos' => ['autocomplete' => 'tel', 'maxlength' => 30]]) ?>
                 <?= $campo(['nome' => 'telefone_alternativo', 'rotulo' => 'Telefone alternativo', 'tipo' => 'tel', 'valor' => $v('telefone_alternativo'), 'atributos' => ['maxlength' => 30]]) ?>
                 <?= $campo(['nome' => 'email', 'rotulo' => 'E-mail', 'tipo' => 'email', 'valor' => $v('email'), 'ajuda' => 'Necessário para receber lembretes por e-mail.', 'atributos' => ['autocomplete' => 'email', 'maxlength' => 150]]) ?>
                 <?= $campo(['nome' => 'endereco', 'rotulo' => 'Endereço', 'valor' => $v('endereco'), 'classe' => 'largo', 'atributos' => ['maxlength' => 200]]) ?>

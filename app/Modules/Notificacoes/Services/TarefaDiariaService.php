@@ -33,6 +33,11 @@ final class TarefaDiariaService
                 @unlink($sessao);
             }
         }
+        foreach (glob(BASE_PATH . '/storage/cache/importacao-*.xlsx') ?: [] as $temporario) {
+            if (filemtime($temporario) < time() - 86400) { // simulações de importação abandonadas
+                @unlink($temporario);
+            }
+        }
         $resultado['limpeza'] = 'ok';
 
         return $resultado;

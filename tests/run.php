@@ -194,5 +194,60 @@ teste('escape de HTML', function (): void {
     igual('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;', e('<script>alert("x")</script>'));
 });
 
+
+echo "Importação (XLSX do sistema antigo)\n";
+use App\Modules\Importacao\Services\{ImportacaoService, XlsxReader};
+$fixture = BASE_PATH . '/tests/fixtures/sistema_antigo_exemplo.xlsx';
+teste('leitor de XLSX: folhas, linhas, números e booleanos', function () use ($fixture): void {
+    $d = (new XlsxReader())->ler($fixture);
+    igual(['Utilizadores', 'Clientes', 'Emprestimos', 'Parcelas', 'Pagamentos', 'Caixa', 'Configuracoes'], array_keys($d));
+    igual(3, count($d['Clientes']));
+    igual(9, count($d['Parcelas']));
+    igual('Ana Exemplo', $d['Clientes'][0]['nomeCompleto']);
+    igual(null, $d['Clientes'][0]['bi'], 'célula vazia vira null');
+    igual('46300', $d['Emprestimos'][0]['dataDesembolso'], 'número de série');
+    $cfg = array_column($d['Configuracoes'], 'valor', 'chave');
+    igual('827233067', $cfg['telefoneEmpresa']);
+    igual('0', $cfg['notificacoesAtivas'], 'booleano FALSE');
+});
+teste('leitor de XLSX recusa arquivo que não é XLSX', function (): void {
+    $f = tempnam(sys_get_temp_dir(), 'x');
+    file_put_contents($f, 'isto não é um zip');
+    lanca(App\Core\BusinessException::class, fn () => (new XlsxReader())->ler($f));
+    unlink($f);
+});
+$imp = App\Core\Container::instance()->get(ImportacaoService::class);
+$chamar = static function (string $metodo, mixed ...$args) use ($imp): mixed {
+    $m = new ReflectionMethod($imp, $metodo);
+    $m->setAccessible(true);
+
+    return $m->invoke($imp, ...$args);
+};
+teste('datas: número de série, ISO (UTC → Maputo), meia-noite UTC = data pura, dd/mm/aaaa', function () use ($chamar): void {
+    igual('2026-09-30', $chamar('data', '46295.0'));
+    igual('2026-09-30 00:00:00', $chamar('data', '46295', true));
+    igual('2026-10-30', $chamar('data', '2026-10-30T00:00:00.000Z'), 'meia-noite UTC é uma data, não deve deslizar');
+    igual('2026-09-30 12:32:17', $chamar('data', '2026-09-30T10:32:17.000Z', true), 'UTC+2');
+    igual('2026-10-01 01:30:00', $chamar('data', '2026-09-30T23:30:00.000Z', true), 'passa para o dia seguinte em Maputo');
+    igual('2026-09-30', $chamar('data', '30/09/2026'));
+    igual(null, $chamar('data', 'lixo'));
+    igual(null, $chamar('data', '1.0'), 'número pequeno não é data');
+    igual(null, $chamar('data', null));
+    igual('2026-10-30 12:00:00', $chamar('dataPagamento', '46325.0'));
+});
+teste('identificadores guardados como número perdem o ".0"', function () use ($chamar): void {
+    igual('827233067', $chamar('identificador', '827233067.0'));
+    igual('84 697 9724', $chamar('identificador', '84 697 9724'));
+    igual(null, $chamar('identificador', '  '));
+});
+teste('plano de parcelas duplicado: fica o que fecha com o total do contrato', function () use ($chamar): void {
+    $l = static fn (int $n, string $total): array => ['numero' => (string) $n, 'total' => $total];
+    $linhas = [$l(1, '500'), $l(2, '500'), $l(3, '500'), $l(1, '4333.33'), $l(2, '4333.33'), $l(3, '4333.34')];
+    $contrato = ['total' => 1300000, 'parcelas' => 3];
+    $escolhido = $chamar('escolherPlano', 1, $linhas, $contrato);
+    igual(3, count($escolhido));
+    igual('4333.33', $escolhido[0]['total']);
+});
+
 echo "\nResultado: {$passou} ok, {$falhou} falhas\n";
 exit($falhou === 0 ? 0 : 1);

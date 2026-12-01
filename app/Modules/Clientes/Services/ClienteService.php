@@ -22,9 +22,9 @@ final class ClienteService
 
     private const REGRAS = [
         'nome_completo'        => 'required|max:150',
-        'bi'                   => 'required|max:30',
+        'bi'                   => 'max:30',
         'nuit'                 => 'max:20',
-        'telefone'             => 'required|telefone|max:30',
+        'telefone'             => 'telefone|max:30',
         'telefone_alternativo' => 'telefone|max:30',
         'email'                => 'email|max:150',
         'sexo'                 => 'in:Feminino,Masculino',

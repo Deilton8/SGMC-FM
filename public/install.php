@@ -215,7 +215,7 @@ if (!$jaInstalado && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php else: ?>
         <p class="campo__ajuda">O instalador apagou-se a si próprio.</p>
     <?php endif; ?>
-    <p>Próximo passo: configure o <strong>cron diário</strong> (guia de instalação, passo 9) para atrasos e notificações.</p>
+    <p><strong>Vem de um sistema antigo?</strong> Importe os dados agora, antes de usar: <em>Configurações → Importar dados</em> (guia, passo 9). Depois configure o <strong>cron diário</strong> (guia, passo 10).</p>
 
 <?php elseif ($jaInstalado): ?>
     <div class="aviso aviso--aviso" role="status"><p>O sistema já está instalado. Por segurança, <strong>apague o arquivo <code>install.php</code></strong>. Para reinstalar, apague também <code>.env</code> e <code>storage/installed.lock</code> e use um banco de dados vazio.</p></div>

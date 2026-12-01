@@ -35,7 +35,8 @@ final class Database
                 throw new \RuntimeException('Não foi possível ligar à base de dados.', 0, $e);
             }
 
-            $this->pdo->exec("SET time_zone = '" . date('P') . "'");
+            // Mesma collation do esquema (evita "Illegal mix of collations" em CAST/CONCAT) e fuso igual ao do PHP.
+            $this->pdo->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '" . date('P') . "'");
         }
 
         return $this->pdo;

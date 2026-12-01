@@ -16,4 +16,5 @@ return [
     'Notificacoes',
     'Auditoria',
     'Pesquisa',
+    'Importacao',
 ];

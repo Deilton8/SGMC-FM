@@ -17,7 +17,7 @@ final class Response
 
     public static function html(string $html, int $status = 200): self
     {
-        return new self($html, $status, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return new self($html, $status, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store, max-age=0']);
     }
 
     /** @param array<string, mixed> $data */
